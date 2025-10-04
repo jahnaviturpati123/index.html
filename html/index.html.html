@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Career Builder</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js for the Career Graph -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* General Styles */
+        :root {
+            --primary-color: #3B82F6;
+            --primary-hover-color: #2563EB;
+            --bg-color: #1a1c24;
+            --bg-darker-color: #0d0f14;
+            --text-color: #E5E7EB;
+            --card-color: #2a2c33;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding: 0;
+            color: var(--text-color);
+            background-color: var(--bg-color);
+            min-height: 100vh;
+        }
+
+        /* Fix for body scrolling when modal is open */
+        body.modal-open {
+            overflow: hidden;
+        }
+
+        /* Background Animation (Stars) */
+        .background-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(-45deg, #1a1c24, #15171d, #20222a, #2a2c33);
+            background-size: 400% 400%;
+            animation: gradient-animation 15s ease infinite;
+            overflow: hidden;
+            z-index: -1;
+        }
+        
+        @keyframes gradient-animation {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .background-animation span {
+            width: 2px;
+            height: 2px;
+            background-color: rgba(255, 255, 255, 0.7);
+            position: absolute;
+            bottom: 0;
+            border-radius: 50%;
+            opacity: 0;
+            animation: star-fall 20s linear infinite;
+        }
+
+        @keyframes star-fall {
+            0% {
+                transform: translateY(0);
+                opacity: 0;
+            }
+            10% { opacity: 0.7; }
+            90% { opacity: 0; }
+            100% {
+                transform: translateY(-100vh);
+            }
+        }
+
+        .background-animation span:nth-child(1) { left: 10%; animation-delay: 0s; }
+        .background-animation span:nth-child(2) { left: 20%; animation-delay: 2s; width: 3px; height: 3px; }
+        .background-animation span:nth-child(3) { left: 25%; animation-delay: 4s; }
+        .background-animation span:nth-child(4) { left: 40%; animation-delay: 6s; width: 4px; height: 4px; }
+        .background-animation span:nth-child(5) { left: 50%; animation-delay: 8s; }
+        .background-animation span:nth-child(6) { left: 65%; animation-delay: 10s; width: 3px; height: 3px; }
+        .background-animation span:nth-child(7) { left: 75%; animation-delay: 12s; }
+        .background-animation span:nth-child(8) { left: 80%; animation-delay: 14s; width: 2px; height: 2px; }
+        .background-animation span:nth-child(9) { left: 90%; animation-delay: 16s; }
+
+        /* Splash Screen */
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-darker-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 9999;
+            transition: opacity 0.7s ease-out;
+        }
+
+        #splash-screen h1 {
+            font-size: 4rem;
+            color: white;
+            opacity: 0;
+            transform: scale(1);
+            transition: opacity 1.5s ease-in;
+        }
+        
+        /* Main Content Transition */
+        #main-container {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.7s ease-out, transform 0.7s ease-out;
+            transition-delay: 2s;
+        }
+
+        body.ready #main-container {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Layout */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
+        .flex-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+        }
+
+        .flex-item {
+            flex: 1 1 300px;
+            margin: 1rem;
+        }
+
+        /* Navigation */
+        .nav-bar {
+            background-color: rgba(26, 28, 36, 0.8);
+            padding: 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .nav-link {
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            transition: background-color 0.3s ease;
+            text-decoration: none;
+            color: var(--text-color);
+            font-weight: 600;
+        }
+
+        .nav-link:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Headings & Text */
+        h1, h2, h3 {
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .hero-section h1 {
+            font-size: 3rem;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        .hero-section p {
+            font-size: 1.2rem;
+            text-align: center;
+            max-width: 600px;
+            margin: 0 auto 2rem;
+            color: #ccc;
+        }
+
+        /* Buttons */
+        .btn {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            transition: transform 0.3s ease, background-color 0.3s ease;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-hover-color);
+            transform: translateY(-2px);
+        }
+        
+        /* Cards */
+        .card {
+            background-color: var(--card-color);
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .course-card {
+            display: flex;
+            align-items: center;
+            padding: 1rem;
+        }
+
+        .course-card img {
+            width: 120px;
+            height: 120px;
+            border-radius: 0.75rem;
+            object-fit: cover;
+            margin-right: 1.5rem;
+        }
+
+        /* Form */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            border: 1px solid #444;
+            background-color: #333;
+            color: var(--text-color);
+        }
+
+        /* Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .modal-content {
+            background-color: var(--bg-darker-color);
+            padding: 2rem;
+            border-radius: 1rem;
+            max-width: 600px;
+            width: 90%;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            max-height: 90vh; /* Set a max height for the entire modal container */
+        }
+        
+        /* New scrollable area for modal content */
+        .modal-body {
+            overflow-y: auto;
+            flex-grow: 1; /* Allow the body to take up all available space */
+            padding-right: 1rem;
+        }
+        
+        .close-btn {
+            position: absolute;
+            top: 1rem;
+            right: 1.5rem;
+            background: none;
+            border: none;
+            font-size: 2rem;
+            color: #aaa;
+            cursor: pointer;
+        }
+
+        /* Page Content Switching */
+        .page-content {
+            display: none;
+            padding: 2rem 0;
+            min-height: calc(100vh - 150px);
+        }
+
+        .page-content.active {
+            display: block;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 1rem;
+            background-color: var(--bg-darker-color);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+    </style>
+</head>
+<body>
+
+    <!-- Background Animation -->
+    <div class="background-animation">
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+    </div>
+
+    <!-- Splash Screen -->
+    <div id="splash-screen">
+        <h1 id="splash-title">Career Builder</h1>
+    </div>
+
+    <!-- Main Container for content -->
+    <div id="main-container">
+
+        <!-- Navigation Bar -->
+        <nav class="nav-bar">
+            <div class="container flex-container items-center">
+                <h1 class="text-3xl"><a href="#" id="nav-brand-link" class="nav-link">Career Builder</a></h1>
+                <div>
+                    <a href="#" class="nav-link active" id="nav-home">🏠 Home</a>
+                    <a href="#" class="nav-link" id="nav-courses">📚 Courses</a>
+                    <a href="#" class="nav-link" id="nav-personalized">✨ Personalized</a>
+                    <a href="#" class="nav-link" id="nav-dashboard">📈 Dashboard</a>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Page Content -->
+        <main class="container">
+            <!-- Home Page -->
+            <section id="home" class="page-content active hero-section">
+                <div class="card">
+                    <h2 class="text-4xl text-center mb-4">Build Your Future, Today.</h2>
+                    <p class="text-lg text-center mb-8">Welcome to the platform designed to guide you through your professional journey. Explore courses, track your progress, and unlock your full potential.</p>
+                    <div style="text-align: center;">
+                        <button class="btn" id="explore-courses-btn">Explore Courses</button>
+                    </div>
+                </div>
+
+                <!-- Image Gallery Section -->
+                <section style="margin-top: 2rem; text-align: center;">
+                    <h2 class="text-3xl mb-8">Explore Your Career Path</h2>
+                    <div class="flex-container">
+                        <div class="flex-item">
+                            <img src="https://placehold.co/400x300/60A5FA/FFFFFF?text=Web+Development" style="width: 100%; border-radius: 1rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: transform 0.3s ease;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                            <h4 style="margin-top: 1rem;">Web Development</h4>
+                        </div>
+                        <div class="flex-item">
+                            <img src="https://placehold.co/400x300/F97316/FFFFFF?text=Data+Science" style="width: 100%; border-radius: 1rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: transform 0.3s ease;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                            <h4 style="margin-top: 1rem;">Data Science</h4>
+                        </div>
+                        <div class="flex-item">
+                            <img src="https://placehold.co/400x300/A855F7/FFFFFF?text=UI%2FUX+Design" style="width: 100%; border-radius: 1rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: transform 0.3s ease;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                            <h4 style="margin-top: 1rem;">UI/UX Design</h4>
+                        </div>
+                    </div>
+                </section>
+            </section>
+
+            <!-- Courses Page -->
+            <section id="courses" class="page-content">
+                <h2 class="text-3xl text-center mb-8">Featured Courses</h2>
+                <div id="course-list" class="flex-container">
+                    <!-- Course cards will be dynamically inserted here by JavaScript -->
+                </div>
+            </section>
+            
+            <!-- Personalized Recommendations Page -->
+            <section id="personalized" class="page-content">
+                <h2 class="text-3xl text-center mb-8">Get Personalized Recommendations</h2>
+                <div class="card">
+                    <form id="recommendations-form">
+                        <div class="form-group">
+                            <label for="interests">Your Career Interests (e.g., tech, business, design)</label>
+                            <input type="text" id="interests" placeholder="e.g., web development, data science, marketing">
+                        </div>
+                        <div class="form-group">
+                            <label for="skill-level">Current Skill Level</label>
+                            <select id="skill-level">
+                                <option value="beginner">Beginner</option>
+                                <option value="intermediate">Intermediate</option>
+                                <option value="advanced">Advanced</option>
+                            </select>
+                        </div>
+                        <button type="button" class="btn w-full" style="width: 100%;" id="get-recommendations-btn">Get Recommendations</button>
+                    </form>
+                    <div id="recommendations-list" style="margin-top: 2rem;">
+                        <!-- Recommendations will be dynamically generated here -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Dashboard Page -->
+            <section id="dashboard" class="page-content">
+                <h2 class="text-3xl text-center mb-8">My Learning Dashboard</h2>
+                <div class="flex-container">
+                    <div id="user-courses" class="flex-item card">
+                        <h3>Enrolled Courses</h3>
+                        <div id="enrolled-list">
+                             <!-- User enrolled courses will be dynamically added here -->
+                        </div>
+                       
+                    </div>
+                    <div id="career-graph-container" class="flex-item card" style="min-height: 400px; display: flex; flex-direction: column; justify-content: center;">
+                        <h3>Career Path Progress</h3>
+                        <canvas id="career-graph" style="margin-top: 1rem;"></canvas>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="container">
+                <p>&copy; 2023 Career Builder. All rights reserved.</p>
+            </div>
+        </footer>
+
+    </div> <!-- End of main-container -->
+
+    <!-- Roadmap Modal -->
+    <div id="roadmap-modal" class="modal">
+        <div class="modal-content">
+            <button class="close-btn" id="close-modal-btn">&times;</button>
+            <h3 class="text-2xl mb-4" id="modal-title"></h3>
+            <div id="modal-body" class="modal-body"></div>
+        </div>
+    </div>
+    
+    <!-- Message Box -->
+    <div id="message-box" style="display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background-color: #333; color: white; padding: 10px 20px; border-radius: 5px; z-index: 9999; box-shadow: 0 2px 10px rgba(0,0,0,0.5);"></div>
+
+    <!-- JavaScript -->
+    <script type="module">
+        // Import Firebase modules
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global Firebase variables provided by the Canvas environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        
+        // Firestore and Auth instances
+        let app, db, auth, userId;
+        
+        // Course data and state management
+        const courses = [
+            { 
+                id: 'ui-ux-design', 
+                name: 'Introduction to UI/UX Design', 
+                category: 'design',
+                description: 'Learn the fundamentals of user interface and user experience design to create stunning and functional digital products.', 
+                image: 'https://placehold.co/120x120/5B6CFF/FFFFFF?text=UI%2FUX',
+                roadmap: [
+                    { name: 'Module 1: Design Principles', info: 'Understand the core concepts of visual design, hierarchy, and color theory.' },
+                    { name: 'Module 2: User Research', info: 'Learn how to conduct user interviews, surveys, and create personas.' },
+                    { name: 'Module 3: Wireframing and Prototyping', info: 'Build low-fidelity wireframes and interactive prototypes for your designs.' },
+                    { name: 'Module 4: Usability Testing', info: 'Learn how to test your designs with real users to identify and fix issues.' },
+                    { name: 'Module 5: Accessibility in Design', info: 'Design products that are accessible and usable for people with disabilities.' },
+                    { name: 'Module 6: Building a Portfolio', info: 'Create a professional portfolio to showcase your UI/UX design projects.' }
+                ],
+                links: [
+                    { type: 'youtube', name: 'UI/UX Crash Course', url: 'https://www.youtube.com/watch?v=FjIuK7Qv-zI' },
+                    { type: 'youtube', name: 'The Futur', url: 'https://www.youtube.com/user/TheSkoolRocks' },
+                    { type: 'youtube', name: 'AJ&Smart', url: 'https://www.youtube.com/c/AJSmart/videos' },
+                    { type: 'youtube', name: 'Flux', url: 'https://www.youtube.com/channel/UCNh-YmU-2b_lXG_q8t1tL0w' },
+                    { type: 'free', name: 'Google UX Design Certificate (Coursera Audit)', url: 'https://www.coursera.org/specializations/google-ux-design' },
+                    { type: 'free', name: 'Figma Community Files', url: 'https://www.figma.com/@ux' },
+                    { type: 'free', name: 'Interaction Design Foundation', url: 'https://www.interaction-design.org/' },
+                    { type: 'paid', name: 'Udemy: Complete UI/UX Design', url: 'https://www.udemy.com/course/complete-guide-to-ui-ux-design/' },
+                    { type: 'paid', name: 'Treehouse', url: 'https://teamtreehouse.com/' },
+                    { type: 'paid', name: 'Skillshare', url: 'https://www.skillshare.com/browse/ui-ux-design' }
+                ]
+            },
+            { 
+                id: 'data-science', 
+                name: 'Data Science Essentials',
+                category: 'tech',
+                description: 'Master the core concepts of data science, including Python, machine learning, and data visualization.', 
+                image: 'https://placehold.co/120x120/FF9800/FFFFFF?text=Data',
+                roadmap: [
+                    { name: 'Module 1: Introduction to Data Science', info: 'Get an overview of the data science lifecycle and key terminology.' },
+                    { name: 'Module 2: Python for Data Analysis', info: 'Learn to use libraries like NumPy, Pandas, and Matplotlib.' },
+                    { name: 'Module 3: Data Cleaning and Preprocessing', info: 'Techniques for handling missing data, outliers, and preparing data for analysis.' },
+                    { name: 'Module 4: Machine Learning Fundamentals', info: 'Explore supervised and unsupervised learning algorithms such as regression and clustering.' },
+                    { name: 'Module 5: Data Visualization', info: 'Create compelling visuals with libraries like Seaborn and Plotly to tell stories with data.' },
+                    { name: 'Module 6: Introduction to Big Data', info: 'An introduction to big data concepts and tools like Apache Spark.' }
+                ],
+                links: [
+                    { type: 'youtube', name: 'Data Science Full Course (freeCodeCamp)', url: 'https://www.youtube.com/watch?v=ua-CiDNNj3o' },
+                    { type: 'youtube', name: 'StatQuest with Josh Starmer', url: 'https://www.youtube.com/c/joshstarmer' },
+                    { type: 'youtube', name: 'Sentdex', url: 'https://www.youtube.com/user/sentdex' },
+                    { type: 'free', name: 'Kaggle: Learn Data Science', url: 'https://www.kaggle.com/learn' },
+                    { type: 'free', name: 'Google Data Analytics Certificate (Coursera Audit)', url: 'https://www.coursera.org/professional-certificates/google-data-analytics' },
+                    { type: 'free', name: 'IBM Data Science Professional Certificate (Coursera Audit)', url: 'https://www.coursera.org/professional-certificates/ibm-data-science' },
+                    { type: 'paid', name: 'DataCamp: Data Scientist Career Track', url: 'https://www.datacamp.com/tracks/data-scientist-with-python' },
+                    { type: 'paid', name: 'Coursera: Data Science Specializations', url: 'https://www.coursera.org/browse/data-science' },
+                    { type: 'paid', name: 'Codecademy Pro', url: 'https://www.codecademy.com/learn/paths/data-science' }
+                ]
+            },
+            { 
+                id: 'digital-marketing', 
+                name: 'Digital Marketing Strategy',
+                category: 'business',
+                description: 'Develop a comprehensive digital marketing plan to grow brands and drive business success.', 
+                image: 'https://placehold.co/120x120/F44336/FFFFFF?text=Marketing',
+                roadmap: [
+                    { name: 'Module 1: SEO and SEM', info: 'Optimize your website for search engines and run paid search campaigns.' },
+                    { name: 'Module 2: Content Marketing', info: 'Create and distribute valuable content to attract and engage your audience.' },
+                    { name: 'Module 3: Social Media Marketing', info: 'Build a strong social media presence and run effective campaigns across different platforms.' },
+                    { name: 'Module 4: Email Marketing', info: 'Learn to create and manage effective email campaigns to build customer relationships.' },
+                    { name: 'Module 5: Performance Marketing', info: 'Understand paid advertising channels like Google Ads and social media ads.' },
+                    { name: 'Module 6: Marketing Analytics', info: 'Measure and analyze marketing campaign performance using tools like Google Analytics.' }
+                ],
+                links: [
+                    { type: 'youtube', name: 'Digital Marketing Tutorial (Simplilearn)', url: 'https://www.youtube.com/watch?v=n-Wp3g8u47k' },
+                    { type: 'youtube', name: 'Neil Patel', url: 'https://www.youtube.com/user/neilpatelvlogs' },
+                    { type: 'youtube', name: 'Ahrefs', url: 'https://www.youtube.com/c/AhrefsCom/videos' },
+                    { type: 'free', name: 'Google Digital Garage', url: 'https://learndigital.withgoogle.com/digitalgarage' },
+                    { type: 'free', name: 'HubSpot Academy', url: 'https://academy.hubspot.com/courses/digital-marketing' },
+                    { type: 'free', name: 'Semrush Academy', url: 'https://www.semrush.com/academy/' },
+                    { type: 'paid', name: 'The Blueprint', url: 'https://www.theblueprint.com/digital-marketing' },
+                    { type: 'paid', name: 'CXL', url: 'https://cxl.com/institute/online-courses/' },
+                    { type: 'paid', name: 'Udacity Digital Marketing Nanodegree', url: 'https://www.udacity.com/course/digital-marketing-nanodegree--nd018' }
+                ]
+            },
+            { 
+                id: 'full-stack', 
+                name: 'Full-Stack Web Development',
+                category: 'tech',
+                description: 'Build and deploy complete web applications using modern front-end and back-end frameworks.', 
+                image: 'https://placehold.co/120x120/4CAF50/FFFFFF?text=Web+Dev',
+                roadmap: [
+                    { name: 'Module 1: Front-end Basics', info: 'Master the building blocks of web development (HTML, CSS, JS).' },
+                    { name: 'Module 2: React.js Framework', info: 'Learn to build dynamic user interfaces with a popular JavaScript library.' },
+                    { name: 'Module 3: Back-end Basics', info: 'Create server-side logic and APIs for your applications using Node.js.' },
+                    { name: 'Module 4: Database Management', info: 'Work with databases like MongoDB or PostgreSQL to store and retrieve data.' },
+                    { name: 'Module 5: User Authentication', info: 'Implement secure user login, registration, and session management.' },
+                    { name: 'Module 6: Deployment and Hosting', info: 'Deploy your full-stack application to the cloud using services like Vercel or Netlify.' }
+                ],
+                links: [
+                    { type: 'youtube', name: 'Web Development Full Course (freeCodeCamp)', url: 'https://www.youtube.com/watch?v=Z5_rQ0-T_4w' },
+                    { type: 'youtube', name: 'Traversy Media', url: 'https://www.youtube.com/c/TraversyMedia' },
+                    { type: 'youtube', name: 'Net Ninja', url: 'https://www.youtube.com/c/TheNetNinja' },
+                    { type: 'youtube', name: 'Web Dev Simplified', url: 'https://www.youtube.com/c/WebDevSimplified' },
+                    { type: 'free', name: 'The Odin Project', url: 'https://www.theodinproject.com/' },
+                    { type: 'free', name: 'freeCodeCamp', url: 'https://www.freecodecamp.org/' },
+                    { type: 'free', name: 'MDN Web Docs', url: 'https://developer.mozilla.org/en-US/docs/Web' },
+                    { type: 'paid', name: 'Frontend Masters: Full-Stack Path', url: 'https://frontendmasters.com/learn/full-stack-v2/' },
+                    { type: 'paid', name: 'Codecademy Pro', url: 'https://www.codecademy.com/learn/paths/full-stack-engineer-career-path' },
+                    { type: 'paid', name: 'Pluralsight', url: 'https://www.pluralsight.com/browse/software-development/full-stack-web-development' }
+                ]
+            },
+            { 
+                id: 'cybersecurity', 
+                name: 'Cybersecurity Fundamentals',
+                category: 'tech',
+                description: 'Learn the essential concepts and practices to protect systems and networks from digital threats.', 
+                image: 'https://placehold.co/120x120/1C3C6F/FFFFFF?text=Cyber',
+                roadmap: [
+                    { name: 'Module 1: Threat Landscape', info: 'Understand common cyber threats, attack vectors, and vulnerabilities.' },
+                    { name: 'Module 2: Network Security', info: 'Explore firewalls, intrusion detection systems, and secure network protocols.' },
+                    { name: 'Module 3: Cryptography and Data Protection', info: 'Learn about encryption, digital signatures, and securing data at rest and in transit.' },
+                    { name: 'Module 4: Ethical Hacking', info: 'Get an introduction to penetration testing techniques and tools.' },
+                    { name: 'Module 5: Security Operations', info: 'Monitor for security incidents and learn how to respond to them.' },
+                    { name: 'Module 6: Governance and Compliance', info: 'Understand security policies, regulations, and industry standards.' }
+                ],
+                links: [
+                    { type: 'youtube', name: 'Cybersecurity for Beginners (Simplilearn)', url: 'https://www.youtube.com/watch?v=F00sL_9hYw0' },
+                    { type: 'youtube', name: 'The Cyber Mentor', url: 'https://www.youtube.com/c/TheCyberMentor' },
+                    { type: 'youtube', name: 'Hak5', url: 'https://www.youtube.com/c/Hak5' },
+                    { type: 'youtube', name: 'Ippsec', url: 'https://www.youtube.com/c/Ippsec' },
+                    { type: 'free', name: 'Cybrary Free Courses', url: 'https://www.cybrary.it/' },
+                    { type: 'free', name: 'TryHackMe', url: 'https://tryhackme.com/' },
+                    { type: 'free', name: 'Cisco Networking Academy', url: 'https://www.netacad.com/' },
+                    { type: 'paid', name: 'Pluralsight: CompTIA Security+', url: 'https://www.pluralsight.com/paths/comptia-security' },
+                    { type: 'paid', name: 'TCM Security', url: 'https://academy.tcm.security/' },
+                    { type: 'paid', name: 'INE', url: 'https://ine.com/' }
+                ]
+            },
+            { 
+                id: 'agile-pm', 
+                name: 'Agile Project Management',
+                category: 'business',
+                description: 'Master agile methodologies like Scrum and Kanban to efficiently manage projects and deliver value.', 
+                image: 'https://placehold.co/120x120/00A896/FFFFFF?text=Agile',
+                roadmap: [
+                    { name: 'Module 1: Agile Principles', info: 'Dive into the Agile Manifesto and core values.' },
+                    { name: 'Module 2: Scrum Framework', info: 'Understand roles, ceremonies, and artifacts in Scrum.' },
+                    { name: 'Module 3: Kanban and Lean', info: 'Apply Kanban principles to visualize workflow and improve efficiency.' },
+                    { name: 'Module 4: Agile Scaling', info: 'Learn frameworks for applying agile practices to large teams and projects.' },
+                    { name: 'Module 5: Product Management', info: 'Develop skills in creating product roadmaps, user stories, and managing the product backlog.' },
+                    { name: 'Module 6: Team Collaboration', info: 'Use tools and techniques to foster effective communication and collaboration within an agile team.' }
+                ],
+                links: [
+                    { type: 'youtube', name: 'Agile Full Course (Simplilearn)', url: 'https://www.youtube.com/watch?v=Z9Qb-4_iO_k' },
+                    { type: 'youtube', name: 'Mike Cohn', url: 'https://www.youtube.com/c/MountainGoatSoftware' },
+                    { type: 'free', name: 'Scrum.org', url: 'https://www.scrum.org/resources/what-is-scrum' },
+                    { type: 'free', name: 'Atlassian University', url: 'https://university.atlassian.com/' },
+                    { type: 'paid', name: 'PMI: Agile Certified Practitioner', url: 'https://www.pmi.org/certifications/agile-certifications' },
+                    { type: 'paid', name: 'Coursera: Agile with Atlassian Jira', url: 'https://www.coursera.org/learn/agile-with-jira' },
+                    { type: 'paid', name: 'Scrum.org Professional Scrum Master', url: 'https://www.scrum.org/professional-scrum-certifications/psm-i-assessment' },
+                    { type: 'paid', name: 'Coursera: Agile with Atlassian Jira', url: 'https://www.coursera.org/learn/agile-with-jira' }
+                ]
+            }
+        ];
+
+        let enrolledCourses = new Set();
+        let careerGraph;
+
+        // UI & Page Management
+        function showPage(pageId) {
+            document.querySelectorAll('.page-content').forEach(page => page.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+
+            document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+            document.getElementById(`nav-${pageId}`).classList.add('active');
+
+            if (pageId === 'courses') {
+                renderCourses();
+            } else if (pageId === 'dashboard') {
+                renderUserCourses();
+                renderCareerGraph();
+            }
+        }
+
+        function showMessageBox(message) {
+            const messageBox = document.getElementById('message-box');
+            messageBox.textContent = message;
+            messageBox.style.display = 'block';
+            setTimeout(() => {
+                messageBox.style.display = 'none';
+            }, 3000); 
+        }
+
+        // Courses Management
+        function renderCourses() {
+            const courseListContainer = document.getElementById('course-list');
+            courseListContainer.innerHTML = '';
+            courses.forEach(course => {
+                const courseCard = document.createElement('div');
+                courseCard.className = 'card flex-item course-card';
+                courseCard.innerHTML = `
+                    <img src="${course.image}" alt="${course.name}">
+                    <div>
+                        <h3 class="text-xl font-bold mb-2">${course.name}</h3>
+                        <p>${course.description}</p>
+                        <button class="btn enroll-btn" data-course-id="${course.id}" style="margin-top: 1rem;">Enroll Now</button>
+                    </div>
+                `;
+                courseListContainer.appendChild(courseCard);
+            });
+        }
+
+        function enrollCourse(courseId) {
+            const course = courses.find(c => c.id === courseId);
+            if (!enrolledCourses.has(courseId)) {
+                enrolledCourses.add(courseId);
+                showRoadmapModal(course);
+                showMessageBox(`Enrolled in ${course.name}!`);
+            } else {
+                showMessageBox(`You are already enrolled in ${course.name}.`);
+                showRoadmapModal(course);
+            }
+        }
+
+        // Dashboard Logic
+        function renderUserCourses() {
+            const userCoursesContainer = document.getElementById('enrolled-list');
+            userCoursesContainer.innerHTML = '';
+            if (enrolledCourses.size === 0) {
+                userCoursesContainer.innerHTML = `<p style="text-align: center;">You are not enrolled in any courses yet. <br> Explore our courses to get started!</p>`;
+            } else {
+                enrolledCourses.forEach(courseId => {
+                    const course = courses.find(c => c.id === courseId);
+                    if (course) {
+                        const courseCard = document.createElement('div');
+                        courseCard.className = 'ebook-item';
+                        courseCard.style.backgroundColor = '#2a2c33';
+                        courseCard.innerHTML = `
+                            <span>${course.name}</span>
+                            <button class="btn roadmap-btn" data-course-id="${course.id}">View Roadmap</button>
+                        `;
+                        userCoursesContainer.appendChild(courseCard);
+                    }
+                });
+            }
+        }
+        
+        function renderCareerGraph() {
+            const categoryCounts = {};
+            enrolledCourses.forEach(courseId => {
+                const course = courses.find(c => c.id === courseId);
+                if (course) {
+                    const category = course.category;
+                    categoryCounts[category] = (categoryCounts[category] || 0) + 1;
+                }
+            });
+
+            const labels = Object.keys(categoryCounts);
+            const data = Object.values(categoryCounts);
+            const backgroundColors = [
+                '#3B82F6', // Tech
+                '#A855F7', // Design
+                '#F44336'  // Business
+            ];
+            const hoverColors = [
+                '#2563EB',
+                '#9333EA',
+                '#D32F2F'
+            ];
+
+            const ctx = document.getElementById('career-graph').getContext('2d');
+            
+            // Destroy existing chart if it exists
+            if (careerGraph) {
+                careerGraph.destroy();
+            }
+
+            careerGraph = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: backgroundColors,
+                        hoverBackgroundColor: hoverColors,
+                        borderWidth: 1,
+                        borderColor: '#1a1c24'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#E5E7EB'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Roadmap Modal
+        function showRoadmapModal(course) {
+            const modal = document.getElementById('roadmap-modal');
+            const title = document.getElementById('modal-title');
+            const body = document.getElementById('modal-body');
+
+            // Separate links into categories
+            const youtubeLinks = course.links.filter(link => link.type === 'youtube');
+            const freeCourses = course.links.filter(link => link.type === 'free');
+            const paidCourses = course.links.filter(link => link.type === 'paid');
+
+            let linksHtml = '';
+
+            if (youtubeLinks.length > 0) {
+                linksHtml += `
+                    <h4 style="margin-top: 1rem; font-weight: 600;">YouTube Videos</h4>
+                    <div class="flex-container" style="justify-content: flex-start; margin-top: 0.5rem; gap: 0.5rem;">
+                        ${youtubeLinks.map(link => `
+                            <a href="${link.url}" target="_blank" class="btn">${link.name}</a>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            if (freeCourses.length > 0) {
+                linksHtml += `
+                    <h4 style="margin-top: 1rem; font-weight: 600;">Free Courses</h4>
+                    <div class="flex-container" style="justify-content: flex-start; margin-top: 0.5rem; gap: 0.5rem;">
+                        ${freeCourses.map(link => `
+                            <a href="${link.url}" target="_blank" class="btn">${link.name}</a>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            if (paidCourses.length > 0) {
+                linksHtml += `
+                    <h4 style="margin-top: 1rem; font-weight: 600;">Paid Courses</h4>
+                    <div class="flex-container" style="justify-content: flex-start; margin-top: 0.5rem; gap: 0.5rem;">
+                        ${paidCourses.map(link => `
+                            <a href="${link.url}" target="_blank" class="btn">${link.name}</a>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            title.textContent = `Roadmap: ${course.name}`;
+            body.innerHTML = `
+                <p>${course.description}</p>
+                <h4 style="margin-top: 1rem; font-weight: 600;">Modules:</h4>
+                <ul style="padding-left: 1.5rem;">
+                    ${course.roadmap.map(module => `<li><strong>${module.name}</strong>: ${module.info}</li>`).join('')}
+                </ul>
+                ${linksHtml}
+            `;
+            modal.style.display = 'flex';
+            document.body.classList.add('modal-open');
+        }
+
+        function hideRoadmapModal() {
+            document.getElementById('roadmap-modal').style.display = 'none';
+            document.body.classList.remove('modal-open');
+        }
+
+        function getRecommendations() {
+            const interestsInput = document.getElementById('interests').value.toLowerCase();
+            const recommendationsList = document.getElementById('recommendations-list');
+            
+            recommendationsList.innerHTML = '';
+            let recommendedCourses = [];
+            
+            if (interestsInput.includes('tech') || interestsInput.includes('development') || interestsInput.includes('programming')) {
+                recommendedCourses.push(courses.find(c => c.id === 'full-stack'));
+            }
+            if (interestsInput.includes('data') || interestsInput.includes('science')) {
+                recommendedCourses.push(courses.find(c => c.id === 'data-science'));
+            }
+            if (interestsInput.includes('design') || interestsInput.includes('ux')) {
+                recommendedCourses.push(courses.find(c => c.id === 'ui-ux-design'));
+            }
+            if (interestsInput.includes('business') || interestsInput.includes('marketing')) {
+                recommendedCourses.push(courses.find(c => c.id === 'digital-marketing'));
+            }
+            if (interestsInput.includes('cyber') || interestsInput.includes('security') || interestsInput.includes('cloud')) {
+                recommendedCourses.push(courses.find(c => c.id === 'cybersecurity'));
+            }
+            if (interestsInput.includes('project') || interestsInput.includes('agile') || interestsInput.includes('management')) {
+                recommendedCourses.push(courses.find(c => c.id === 'agile-pm'));
+            }
+
+            const uniqueRecommendations = [...new Set(recommendedCourses.filter(Boolean))];
+
+            if (uniqueRecommendations.length > 0) {
+                const recContainer = document.createElement('div');
+                recContainer.innerHTML = `<h3>Recommended Courses for You:</h3>`;
+                uniqueRecommendations.forEach(course => {
+                    const card = document.createElement('div');
+                    card.className = 'card flex-item';
+                    card.innerHTML = `
+                        <h4>${course.name}</h4>
+                        <p>${course.description}</p>
+                        <button class="btn enroll-btn" data-course-id="${course.id}" style="width: 100%; margin-top: 1rem;">Enroll Now</button>
+                    `;
+                    recContainer.appendChild(card);
+                });
+                recommendationsList.appendChild(recContainer);
+            } else {
+                 recommendationsList.innerHTML = `<p style="text-align: center;">Sorry, no recommendations found based on your input. Try different keywords!</p>`;
+            }
+        }
+
+        // Firebase Initialization and Auth
+        async function initializeFirebase() {
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        // Initial page load after authentication is ready
+                        showPage('home');
+                    } else {
+                        // Handle unauthenticated state if needed
+                        console.log("No user is signed in.");
+                        userId = null;
+                        showMessageBox("Authentication failed. Please refresh the page.");
+                    }
+                });
+
+            } catch (error) {
+                console.error("Error initializing Firebase:", error);
+                showMessageBox("Error initializing the app. Check the console for details.");
+            }
+        }
+        
+        // Main function to run on document load
+        document.addEventListener('DOMContentLoaded', () => {
+            const splashTitle = document.getElementById('splash-title');
+            const mainContainer = document.getElementById('main-container');
+            const splashScreen = document.getElementById('splash-screen');
+
+            // Fade in the title
+            setTimeout(() => {
+                splashTitle.style.opacity = '1';
+            }, 500);
+
+            // After the title appears, fade in the main content and hide the splash screen
+            setTimeout(() => {
+                document.body.classList.add('ready');
+                splashScreen.style.opacity = '0';
+            }, 2500);
+
+            // After the transition, hide the splash screen and initialize the app
+            setTimeout(() => {
+                splashScreen.style.display = 'none';
+                initializeFirebase();
+            }, 3200);
+
+            // Event Listeners for Navigation and Buttons
+            document.getElementById('nav-brand-link').addEventListener('click', (e) => {
+                e.preventDefault();
+                showPage('home');
+            });
+            document.getElementById('nav-home').addEventListener('click', (e) => {
+                e.preventDefault();
+                showPage('home');
+            });
+            document.getElementById('nav-courses').addEventListener('click', (e) => {
+                e.preventDefault();
+                showPage('courses');
+            });
+            document.getElementById('nav-personalized').addEventListener('click', (e) => {
+                e.preventDefault();
+                showPage('personalized');
+            });
+            document.getElementById('nav-dashboard').addEventListener('click', (e) => {
+                e.preventDefault();
+                showPage('dashboard');
+            });
+            document.getElementById('explore-courses-btn').addEventListener('click', () => {
+                showPage('courses');
+            });
+            document.getElementById('get-recommendations-btn').addEventListener('click', () => {
+                getRecommendations();
+            });
+            document.getElementById('close-modal-btn').addEventListener('click', () => {
+                hideRoadmapModal();
+            });
+
+            // Event delegation for dynamically created buttons
+            document.getElementById('course-list').addEventListener('click', (e) => {
+                if (e.target.classList.contains('enroll-btn')) {
+                    const courseId = e.target.getAttribute('data-course-id');
+                    enrollCourse(courseId);
+                }
+            });
+
+            document.getElementById('enrolled-list').addEventListener('click', (e) => {
+                if (e.target.classList.contains('roadmap-btn')) {
+                    const courseId = e.target.getAttribute('data-course-id');
+                    const course = courses.find(c => c.id === courseId);
+                    if (course) {
+                        showRoadmapModal(course);
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
